@@ -192,4 +192,39 @@ console.log(`Audit Checksum: ${report.auditChecksum}`);
 ### Limitations
 - The engine enforces pure deterministic mathematical validation and cryptographic verification in memory. Live automated synchronization with external CRM REST APIs (e.g., Salesforce, HubSpot) and cloud data warehouses requires configured webhook ingest endpoints.
 
+## Technical Deliverable & Specification Verification
+
+Automated compliance validator for multidisciplinary engineering deliverable packages, verifying mandatory scope and design standard sections, equipment/tag schedules, nominal voltage limits, and mandatory safety interlocks.
+
+### Example
+
+```typescript
+import { TechnicalDeliverableValidator } from "@/lib/deliverable-verification";
+
+const validator = new TechnicalDeliverableValidator({ minPassScore: 85.0 });
+
+const result = validator.verify({
+  id: "PKG-EIC-401",
+  title: "Pump Station Motor Control & Instrumentation Specification",
+  discipline: "multi_disciplinary",
+  revision: "Rev-0",
+  sections: [
+    { id: "scope", title: "Scope of Work", content: "Detailed engineering scope covering low-voltage distribution..." },
+    { id: "standards", title: "Design Standards", content: "Compliance with AS/NZS 3000 electrical installations..." },
+    { id: "protection", title: "Protection & Safety", content: "Coordinated circuit breaker protection and interlocks..." },
+    { id: "quality", title: "Quality Assurance", content: "Factory acceptance testing protocol and checklists..." },
+  ],
+  equipmentSchedule: [
+    { tagId: "PUMP-MTR-01", category: "motor", ratingKw: 75, operatingVoltage: 400, safetyInterlockId: "ESTOP-ZONE-1" },
+  ],
+});
+
+console.log(`Status: ${result.status}, Score: ${result.score}/100, Passed: ${result.passed}`);
+```
+
+### Limits
+
+- In-memory synchronous deliverable validator; does not query live CAD or BIM model geometry directly.
+- Requires standardized revision tags matching the `Rev-[0-9A-Z]+` pattern.
+
 
