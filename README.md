@@ -227,4 +227,17 @@ console.log(`Status: ${result.status}, Score: ${result.score}/100, Passed: ${res
 - In-memory synchronous deliverable validator; does not query live CAD or BIM model geometry directly.
 - Requires standardized revision tags matching the `Rev-[0-9A-Z]+` pattern.
 
+## Runnable Examples
+
+The repository includes ready-to-run example pipelines located in `examples/`:
+
+- **Content Verification & Self-Repair Pipeline** (`examples/content-verification-pipeline.ts`): Demonstrates intake of unformatted multi-platform content, rubric score evaluation, automated multi-round mechanical defect remediation (whitespace, hashtag normalization, empty thread filtering), and cryptographic audit ledger output.
+
+Run the example suite locally or via CI:
+
+```bash
+npm test tests/runnable-examples.test.ts
+```
+
+
 
