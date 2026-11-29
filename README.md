@@ -142,3 +142,54 @@ Run the benchmark suite locally with:
 npm run bench
 ```
 
+## Enterprise Reporting & Commercial Pipeline Engine
+
+A high-integrity data pipeline module connecting document stores, financial models, commercial CRM pipelines, and delivery tracking into unified investor reports.
+
+### What it does
+- **Capital Deployment Tracking**: Ingests and aggregates equity and debt investments, current portfolio valuations, unrealized gains, and weighted average target IRR.
+- **Commercial CRM Pipeline Aggregation**: Validates commercial deal stages (`lead`, `qualified`, `proposal`, `negotiation`, `closed_won`, `closed_lost`), unweighted totals, and probability-weighted pipeline forecasts.
+- **Delivery Milestone Progress**: Tracks milestone delivery status and computes verified completion percentages.
+- **Audit-Ready Cryptographic Verification**: Computes deterministic SHA-256 checksums across all aggregated report fields for tamper resistance and third-party compliance verification.
+
+### Runnable Example
+
+```typescript
+import { EnterpriseReportingPipeline } from "./src/lib/enterprise-reporting-pipeline";
+
+const report = EnterpriseReportingPipeline.generateInvestorReport({
+    reportTitle: "Q4 2026 Strategic Asset Portfolio",
+    reportingPeriod: "2026-Q4",
+    capitalInvestments: [
+        {
+            assetId: "EQ-101",
+            assetClass: "Infrastructure Equity",
+            investedAmountUsd: 1_000_000,
+            currentValuationUsd: 1_250_000,
+            targetIrrPct: 18.5,
+        },
+    ],
+    commercialDeals: [
+        {
+            id: "DEAL-01",
+            clientName: "Pacific Utilities",
+            stage: "proposal",
+            estimatedValueUsd: 300_000,
+            probability: 0.6,
+            closeDate: "2026-12-15",
+        },
+    ],
+    deliveryMilestones: [
+        { milestoneId: "MS-1", description: "Telemetry Connector Deploy", targetDate: "2026-11-01", completed: true },
+    ],
+});
+
+console.log(`Portfolio Valuation: $${report.totalPortfolioValuationUsd}`);
+console.log(`Weighted Pipeline: $${report.weightedPipelineValueUsd}`);
+console.log(`Audit Checksum: ${report.auditChecksum}`);
+```
+
+### Limitations
+- The engine enforces pure deterministic mathematical validation and cryptographic verification in memory. Live automated synchronization with external CRM REST APIs (e.g., Salesforce, HubSpot) and cloud data warehouses requires configured webhook ingest endpoints.
+
+
