@@ -49,13 +49,17 @@ const DEFAULT_ALLOWED_MIMES = [
  */
 export function sanitizeDocumentText(rawText: string): string {
     if (!rawText) return "";
-    return rawText
-        .replace(/\x00/g, "")
-        .replace(/[\u200B-\u200D\uFEFF]/g, "")
-        .replace(/\r\n/g, "\n")
-        .replace(/\r/g, "\n")
-        .replace(/[ \t]+$/gm, "")
-        .trim();
+    let cleaned = rawText;
+    if (/[\0\u200B-\u200D\uFEFF]/.test(cleaned)) {
+        cleaned = cleaned.replace(/[\0\u200B-\u200D\uFEFF]/g, "");
+    }
+    if (cleaned.includes("\r")) {
+        cleaned = cleaned.replace(/\r\n?/g, "\n");
+    }
+    if (/[ \t]+$/m.test(cleaned)) {
+        cleaned = cleaned.replace(/[ \t]+$/gm, "");
+    }
+    return cleaned.trim();
 }
 
 /**
