@@ -239,5 +239,43 @@ Run the example suite locally or via CI:
 npm test tests/runnable-examples.test.ts
 ```
 
+## Legal & Enterprise Document Compliance and Redaction Engine
+
+Deterministic policy verification engine for enterprise contracts and legal documentation (`src/lib/legal-compliance-redaction.ts`), validating mandatory clauses (confidentiality, governing law, dispute resolution, liability limitation) and detecting unredacted PII or sensitive secrets before automated ingestion or downstream model processing.
+
+### What it does
+
+- **Automated Clause Verification**: Verifies presence of standard or custom legal clauses with preview extraction and line numbering.
+- **Strict PII & Credential Redaction Guard**: Detects unredacted emails, phone numbers, tax IDs (IRD/GST), and secret API tokens, masking previews for safe logging.
+- **Tamper-Evident Cryptographic Ledger**: Computes deterministic SHA-256 audit checksums linking input text length, compliance score, clause matches, and violations for regulatory records.
+
+### Runnable Example
+
+```typescript
+import { verifyLegalDocumentCompliance } from "@/lib/legal-compliance-redaction";
+
+const result = verifyLegalDocumentCompliance({
+  documentId: "DOC-MSA-2026",
+  title: "Master Services Agreement",
+  content: `
+1. CONFIDENTIALITY: Information disclosed is proprietary.
+2. GOVERNING LAW: Laws of New Zealand apply.
+3. DISPUTE RESOLUTION: Resolved via binding arbitration.
+4. LIMITATION OF LIABILITY: Indirect damages excluded.
+5. TERMINATION: Either party may terminate with 30 days notice.
+  `.trim(),
+  requiredClauses: ["confidentiality", "governing_law", "dispute_resolution"],
+});
+
+console.log(`Status: ${result.status}, Score: ${result.score}/100, Passed: ${result.passed}`);
+console.log(`Audit Checksum: ${result.auditChecksum}`);
+```
+
+### Limits
+
+- In-memory deterministic regex matching; does not perform semantic clause equivalence without an upstream embeddings index.
+- PII regexes target common international and New Zealand patterns (IRD/GST numbers); specialized bespoke identification numbers require registered custom pattern rules.
+
+
 
 
