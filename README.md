@@ -276,6 +276,38 @@ console.log(`Audit Checksum: ${result.auditChecksum}`);
 - In-memory deterministic regex matching; does not perform semantic clause equivalence without an upstream embeddings index.
 - PII regexes target common international and New Zealand patterns (IRD/GST numbers); specialized bespoke identification numbers require registered custom pattern rules.
 
+## Reusable AI Workflow & Prompt Gateway
+
+Versioned prompt governance, security guardrails, token/cost budget enforcement, and deterministic execution telemetry for reusable AI workflows (`src/lib/ai/workflow-gateway.ts`).
+
+### What it does
+- **Semantic Versioned Prompt Registry**: Resolves explicit or latest `MAJOR.MINOR.PATCH` prompt templates (`social-linkedin`, `social-twitter`, `document-summary`, and custom templates).
+- **Input Sanitization & Guardrails**: Strips null/zero-width bytes via `sanitizeDocumentText`, rejects prompt-injection overrides (`UNSAFE_INPUT`), and redacts leaked credentials in error diagnostics.
+- **Fail-Closed Cost & Timeout Policy**: Blocks requests exceeding token or USD budget bounds before invoking the model adapter and aborts stalled calls cleanly.
+- **Deterministic Execution Ledger**: Emits SHA-256 prompt/input checksums alongside token, cost, and latency metrics.
+
+### Runnable Example
+
+```typescript
+import { executePromptWorkflow } from "@/lib/ai/workflow-gateway";
+
+const record = await executePromptWorkflow(
+  {
+    promptId: "document-summary",
+    variables: { documentType: "technical-spec", content: "Streaming ingestion service overview." },
+    maxCostUsd: 0.01,
+  },
+  async (prepared) => JSON.stringify({ summary: prepared.promptId, tags: ["ai", "streaming"] })
+);
+
+console.log(`${record.promptId}@${record.promptVersion}`, record.estimatedCostUsd, record.promptChecksum);
+```
+
+### Limits
+
+- Uses a deterministic 4-character-per-token estimator rather than model-family-specific byte-pair tokenizers.
+- Registry state and pricing bounds live in memory per instance; distributed quota tracking requires external persistence.
+
 
 
 
