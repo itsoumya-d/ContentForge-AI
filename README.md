@@ -308,6 +308,17 @@ console.log(`${record.promptId}@${record.promptVersion}`, record.estimatedCostUs
 - Uses a deterministic 4-character-per-token estimator rather than model-family-specific byte-pair tokenizers.
 - Registry state and pricing bounds live in memory per instance; distributed quota tracking requires external persistence.
 
+## Use it from an agent
 
+Install the included `contentforge-verify` skill into Claude Code, Codex, or Cursor:
 
+```bash
+mkdir -p ~/.claude/skills ~/.codex/skills .cursor/skills
+cp -R skills/contentforge-verify ~/.claude/skills/contentforge-verify
+cp -R skills/contentforge-verify ~/.codex/skills/contentforge-verify && cp -R skills/contentforge-verify .cursor/skills/contentforge-verify
+```
+
+First prompt to give:
+
+> Run the `contentforge-verify` skill in dry-run mode on `skills/contentforge-verify/fixtures/sample-payload.json` to check the initial rubric score and repair diff, then stop for my approval before writing any files.
 
