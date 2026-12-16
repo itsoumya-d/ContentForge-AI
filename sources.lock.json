@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "sources": [
+    {
+      "id": "gemini-models",
+      "country": "global",
+      "topic": "gemini-models",
+      "name": "Google Gemini API Models Reference",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "rule_target": "src/lib/ai/workflow-gateway.ts",
+      "rules_updated_at": "2026-12-16T00:00:00Z",
+      "sha256": "",
+      "last_checked_at": null,
+      "last_changed_at": null
+    },
+    {
+      "id": "x-counting-characters",
+      "country": "global",
+      "topic": "x-character-limits",
+      "name": "X Developer Counting Characters Guide",
+      "source_url": "https://docs.x.com/resources/fundamentals/counting-characters",
+      "rule_target": "src/config/rubric.json",
+      "rules_updated_at": "2026-12-16T00:00:00Z",
+      "sha256": "",
+      "last_checked_at": null,
+      "last_changed_at": null
+    },
+    {
+      "id": "nz-privacy-act-2020",
+      "country": "nz",
+      "topic": "nz-privacy-act",
+      "name": "New Zealand Privacy Act 2020",
+      "source_url": "https://www.legislation.govt.nz/act/public/2020/0031/latest/LMS23223.html",
+      "rule_target": "src/lib/legal-compliance-redaction.ts",
+      "rules_updated_at": "2026-12-16T00:00:00Z",
+      "sha256": "",
+      "last_checked_at": null,
+      "last_changed_at": null
+    }
+  ]
+}

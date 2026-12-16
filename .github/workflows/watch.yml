@@ -1,0 +1,51 @@
+name: Daily Source Watch
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  watch:
+    name: Check official sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run source watcher
+        id: watch
+        run: |
+          python3 scripts/watch.py \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --output-file "$GITHUB_OUTPUT" \
+            --issue-body-file /tmp/watch_issue_body.md
+
+      - name: Commit updated watch artifacts
+        if: steps.watch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add watch/ sources.lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(watch): record upstream source changes (${{ steps.watch.outputs.changed_what }})"
+            git push
+          fi
+
+      - name: Open review issue when source changed
+        if: steps.watch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "Source changed: ${{ steps.watch.outputs.changed_what }}" \
+            --body-file /tmp/watch_issue_body.md

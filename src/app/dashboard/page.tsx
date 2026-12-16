@@ -5,10 +5,12 @@ import {
 } from "@/components/dashboard";
 import { getUserDocuments } from "@/lib/actions/documents";
 import { getUserSubscription } from "@/lib/actions/user";
+import { getWatchStatusSummary } from "@/lib/source-watch";
 
 export default async function DashboardPage() {
     const documents = await getUserDocuments();
     const subscription = await getUserSubscription();
+    const watchStatus = getWatchStatusSummary();
 
     return (
         <div className="space-y-10 animate-in fade-in duration-500">
@@ -19,6 +21,22 @@ export default async function DashboardPage() {
                     You&apos;re currently on the <span className="text-indigo-600 font-semibold">{subscription.plan} plan</span>.
                 </p>
             </div>
+
+            {watchStatus.stale && (
+                <div
+                    role="status"
+                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200"
+                >
+                    <p className="font-semibold">
+                        Upstream source update detected ({watchStatus.country.toUpperCase()} · {watchStatus.timeZone})
+                    </p>
+                    <ul className="mt-1 list-disc pl-5 space-y-1">
+                        {watchStatus.warnings.map((warning) => (
+                            <li key={warning.sourceId}>{warning.message}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
             {/* Top Grid: Primary Stats */}
             <StatsCards documents={documents} subscription={subscription} />
