@@ -322,3 +322,13 @@ First prompt to give:
 
 > Run the `contentforge-verify` skill in dry-run mode on `skills/contentforge-verify/fixtures/sample-payload.json` to check the initial rubric score and repair diff, then stop for my approval before writing any files.
 
+## How it stays current
+
+ContentForge-AI monitors the official external specifications and regulatory sources its rules depend on without ever mutating application rules automatically:
+
+- **What is watched (`sources.lock.json`)**: Official reference URLs mapped to repository targets—Google Gemini API model reference (`src/lib/ai/workflow-gateway.ts`), X Developer character-counting rules (`src/config/rubric.json`), and New Zealand Privacy Act 2020 compliance terms (`src/lib/legal-compliance-redaction.ts`).
+- **When it runs (`.github/workflows/watch.yml`)**: Runs daily at `06:00 UTC` via scheduled GitHub Actions (and on-demand via `workflow_dispatch`) using `scripts/watch.py`. Unreachable, slow, or blocked pages are caught and recorded in the run summary while exiting `0`, so transient outages never fail the workflow red.
+- **Human-in-the-loop approval**: When normalized text hashes change, `scripts/watch.py` records the dated diff under `watch/<country_or_topic>/<YYYY-MM-DD>.json`, updates `watch/latest.json`, and the workflow opens a `Source changed: <what>` GitHub issue for human review. Rules and prompts are updated only after human approval in a pull request.
+- **Runtime staleness warnings (`src/lib/source-watch.ts`)**: Reads `country` and `timeZone` from `src/config/watch-settings.json` (defaulting `timeZone` to the host system time zone), loads `watch/latest.json` for that country, and surfaces non-blocking dashboard/log warnings when local rules are older than the newest detected upstream change.
+
+
