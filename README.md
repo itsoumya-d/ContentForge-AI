@@ -331,4 +331,22 @@ ContentForge-AI monitors the official external specifications and regulatory sou
 - **Human-in-the-loop approval**: When normalized text hashes change, `scripts/watch.py` records the dated diff under `watch/<country_or_topic>/<YYYY-MM-DD>.json`, updates `watch/latest.json`, and the workflow opens a `Source changed: <what>` GitHub issue for human review. Rules and prompts are updated only after human approval in a pull request.
 - **Runtime staleness warnings (`src/lib/source-watch.ts`)**: Reads `country` and `timeZone` from `src/config/watch-settings.json` (defaulting `timeZone` to the host system time zone), loads `watch/latest.json` for that country, and surfaces non-blocking dashboard/log warnings when local rules are older than the newest detected upstream change.
 
+## BM25 Document Search & Ranking
+
+`src/lib/document-search.ts` reuses `sanitizeDocumentText` and `chunkDocumentContent` from `src/lib/document-analysis.ts` to build a deterministic in-memory BM25 search index (`k1=1.2, b=0.75`) over document chunks with tag filtering, matched-term diagnostics, snippet generation, and a benchmark runner comparing BM25 against a naive substring baseline.
+
+### Runnable Example
+
+```bash
+npx vitest run tests/document-search.test.ts
+```
+
+Measured on the 12-query judged fixture (`tests/fixtures/document-search-eval.json`, 8 documents):
+- Substring baseline: `hit@1 = 0.4167 (5/12)`, `recall@3 = 1.0`, `MRR = 0.7083`
+- BM25 (`k1=1.2, b=0.75`): `hit@1 = 0.75 (9/12)`, `recall@3 = 1.0`, `MRR = 0.875` (`7/7` tests passing)
+
+### Limits
+- Lexical BM25 only over chunk body text (no stemming, dense vector embeddings, synonym expansion, or separate title-field boosting); the 3 remaining top-1 misses on the fixture are stemming/title cases (`chunking` vs `chunks`, `checks` vs `checksums`, `security` in title only).
+- Uses a compact English stop-word list and an in-memory index with zero external persistence.
+
 

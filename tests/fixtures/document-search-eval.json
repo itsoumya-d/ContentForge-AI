@@ -1,0 +1,26 @@
+{
+  "documents": [
+    { "id": "doc-auth", "title": "Auth & RBAC Policy", "tags": ["security"], "text": "Authentication uses short-lived signed JWT tokens verified on every API route. Role-based access control enforces tenant isolation before queries execute. Token rotation runs every 30 days via KMS." },
+    { "id": "doc-rate", "title": "Rate Limiting Guide", "tags": ["api"], "text": "Sliding-window rate limiting caps burst traffic per API key and IP address. Rate limit breaches return HTTP 429 with a Retry-After header. Redis rate counters expire automatically." },
+    { "id": "doc-eval", "title": "Prompt Evaluation Harness", "tags": ["ai"], "text": "Prompt evaluation runs a golden regression dataset before merging. Evaluators score groundedness, schema validity, and refusal safety deterministically with a fixed seed and zero network calls." },
+    { "id": "doc-stream", "title": "Low-Latency Streaming Layer", "tags": ["realtime"], "text": "Players connect over WebRTC data and media channels for sub-second streaming latency. Spectator audiences watch cached HLS streaming segments served through a CDN edge layer." },
+    { "id": "doc-billing", "title": "Idempotent Billing Workflows", "tags": ["payments"], "text": "Billing webhook handlers verify HMAC signatures before recording payment events. Unique constraints on billing event IDs guarantee idempotency so retries never create duplicate billing charges." },
+    { "id": "doc-search", "title": "Document Chunking Pipeline", "tags": ["documents"], "text": "Document ingestion validates MIME types, byte-size bounds, and zero-width sanitization. Overlapping document chunks preserve continuity across boundaries with SHA-256 document checksums." },
+    { "id": "doc-watch", "title": "Source Drift Monitor", "tags": ["compliance"], "text": "Daily watch checks fetch official regulatory pages, normalize text, and compare SHA-256 digests against the lockfile. Detected drift opens a human review issue without mutating rules." },
+    { "id": "doc-general", "title": "Platform Architecture Overview", "tags": ["general"], "text": "This platform strategy document summarizes API services, security policies, rapid token rotation, prompt evaluation benchmarks, billing integration, streaming architecture, document chunking, source drift watch checks, regulatory reviews, latency targets, and Redis usage. Teams operate the platform with automated tests, monitoring, logging, configuration, documentation, guides, workflows, retries, schemas, quotas, and checks across environments." }
+  ],
+  "queries": [
+    { "id": "q01", "query": "API token rotation", "relevantIds": ["doc-auth"] },
+    { "id": "q02", "query": "rate limit Redis", "relevantIds": ["doc-rate"] },
+    { "id": "q03", "query": "prompt evaluation", "relevantIds": ["doc-eval"] },
+    { "id": "q04", "query": "streaming latency", "relevantIds": ["doc-stream"] },
+    { "id": "q05", "query": "billing retries", "relevantIds": ["doc-billing"] },
+    { "id": "q06", "query": "document chunking", "relevantIds": ["doc-search"] },
+    { "id": "q07", "query": "regulatory drift watch", "relevantIds": ["doc-watch"] },
+    { "id": "q08", "query": "security token", "relevantIds": ["doc-auth"] },
+    { "id": "q09", "query": "API rate quota", "relevantIds": ["doc-rate"] },
+    { "id": "q10", "query": "evaluation schema", "relevantIds": ["doc-eval"] },
+    { "id": "q11", "query": "document checks", "relevantIds": ["doc-search"] },
+    { "id": "q12", "query": "watch checks review", "relevantIds": ["doc-watch"] }
+  ]
+}
