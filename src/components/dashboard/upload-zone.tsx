@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import {
     Upload,
@@ -21,9 +21,9 @@ import { toast } from "sonner";
 import { storage, auth as clientAuth } from "@/lib/firebase/config";
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { registerDocument } from "@/lib/actions/documents";
-import { onAuthStateChanged } from "firebase/auth";
 
 interface FileWithStatus {
+    id: string;
     file: File;
     progress: number;
     status: "idle" | "uploading" | "completed" | "error";
@@ -31,17 +31,29 @@ interface FileWithStatus {
     preview?: string;
 }
 
+function computeUploadProgress(bytesTransferred: number, totalBytes: number): number {
+    if (!Number.isFinite(totalBytes) || totalBytes <= 0) {
+        return bytesTransferred > 0 ? 100 : 0;
+    }
+    return Math.min(100, Math.max(0, Math.round((bytesTransferred / totalBytes) * 100)));
+}
+
 export function UploadZone() {
     const [files, setFiles] = useState<FileWithStatus[]>([]);
+    const nextIdRef = useRef(0);
 
     const onDrop = useCallback((acceptedFiles: File[]) => {
-        const newFiles = acceptedFiles.map(file => ({
-            file,
-            progress: 0,
-            status: "idle" as const,
-            preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined
-        }));
-        setFiles(prev => [...prev, ...newFiles]);
+        const newFiles = acceptedFiles.map((file) => {
+            nextIdRef.current += 1;
+            return {
+                id: `upload-${nextIdRef.current}`,
+                file,
+                progress: 0,
+                status: "idle" as const,
+                preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+            };
+        });
+        setFiles((prev) => [...prev, ...newFiles]);
     }, []);
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -56,14 +68,34 @@ export function UploadZone() {
         }
     });
 
-    const removeFile = (index: number) => {
-        setFiles(prev => {
-            const newFiles = [...prev];
-            if (newFiles[index].preview) {
-                URL.revokeObjectURL(newFiles[index].preview!);
+    const updateFileById = (id: string, patch: Partial<FileWithStatus>) => {
+        setFiles((prev) => {
+            const idx = prev.findIndex((item) => item.id === id);
+            if (idx === -1) return prev;
+            const next = [...prev];
+            next[idx] = { ...next[idx], ...patch };
+            return next;
+        });
+    };
+
+    const removeFile = (id: string) => {
+        setFiles((prev) => {
+            const target = prev.find((item) => item.id === id);
+            if (target?.preview) {
+                URL.revokeObjectURL(target.preview);
             }
-            newFiles.splice(index, 1);
-            return newFiles;
+            return prev.filter((item) => item.id !== id);
+        });
+    };
+
+    const clearAllFiles = () => {
+        setFiles((prev) => {
+            for (const item of prev) {
+                if (item.preview) {
+                    URL.revokeObjectURL(item.preview);
+                }
+            }
+            return [];
         });
     };
 
@@ -84,9 +116,10 @@ export function UploadZone() {
             return;
         }
 
-        const uploadPromises = files.map(async (fileItem, index) => {
-            if (fileItem.status === "completed") return;
+        const pendingItems = files.filter((item) => item.status !== "completed");
+        if (pendingItems.length === 0) return;
 
+        const uploadPromises = pendingItems.map(async (fileItem) => {
             const file = fileItem.file;
             const storagePath = `users/${user.uid}/documents/${Date.now()}-${file.name}`;
             const storageRef = ref(storage, storagePath);
@@ -96,27 +129,19 @@ export function UploadZone() {
                 uploadTask.on(
                     "state_changed",
                     (snapshot) => {
-                        const progress = Math.round(
-                            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+                        const progress = computeUploadProgress(
+                            snapshot.bytesTransferred,
+                            snapshot.totalBytes
                         );
-                        setFiles((prev) => {
-                            const next = [...prev];
-                            next[index] = { ...next[index], progress, status: "uploading" };
-                            return next;
-                        });
+                        updateFileById(fileItem.id, { progress, status: "uploading", error: undefined });
                     },
                     (error) => {
-                        setFiles((prev) => {
-                            const next = [...prev];
-                            next[index] = { ...next[index], status: "error", error: error.message };
-                            return next;
-                        });
+                        updateFileById(fileItem.id, { status: "error", error: error.message || "Upload failed" });
                         reject(error);
                     },
                     async () => {
-                        const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-
                         try {
+                            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
                             await registerDocument({
                                 name: file.name,
                                 type: file.type,
@@ -125,17 +150,12 @@ export function UploadZone() {
                                 storagePath: storagePath,
                             });
 
-                            setFiles((prev) => {
-                                const next = [...prev];
-                                next[index] = { ...next[index], status: "completed", progress: 100 };
-                                return next;
-                            });
+                            updateFileById(fileItem.id, { status: "completed", progress: 100, error: undefined });
                             resolve();
                         } catch (err) {
-                            setFiles((prev) => {
-                                const next = [...prev];
-                                next[index] = { ...next[index], status: "error", error: err instanceof Error ? err.message : "Upload failed" };
-                                return next;
+                            updateFileById(fileItem.id, {
+                                status: "error",
+                                error: err instanceof Error ? err.message : "Upload failed",
                             });
                             reject(err);
                         }
@@ -144,11 +164,11 @@ export function UploadZone() {
             });
         });
 
-        try {
-            await Promise.all(uploadPromises);
-            toast.success("All files uploaded and registered successfully!");
-        } catch (error) {
+        const results = await Promise.allSettled(uploadPromises);
+        if (results.some((result) => result.status === "rejected")) {
             toast.error("Some files failed to upload.");
+        } else {
+            toast.success("All files uploaded and registered successfully!");
         }
     };
 
@@ -188,7 +208,7 @@ export function UploadZone() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setFiles([])}
+                            onClick={clearAllFiles}
                             className="h-8 text-xs hover:text-destructive"
                         >
                             Clear all
@@ -196,9 +216,9 @@ export function UploadZone() {
                     </div>
 
                     <div className="grid gap-3">
-                        {files.map((item, index) => (
+                        {files.map((item) => (
                             <div
-                                key={`${item.file.name}-${index}`}
+                                key={item.id}
                                 className="group relative flex items-center gap-4 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/30"
                             >
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -211,7 +231,9 @@ export function UploadZone() {
                                             {item.file.name}
                                         </p>
                                         <button
-                                            onClick={() => removeFile(index)}
+                                            type="button"
+                                            aria-label={`Remove ${item.file.name}`}
+                                            onClick={() => removeFile(item.id)}
                                             className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                                         >
                                             <X className="h-4 w-4" />
@@ -225,6 +247,10 @@ export function UploadZone() {
                                                 {item.progress}% • Uploading...
                                             </p>
                                         </div>
+                                    ) : item.status === "error" && item.error ? (
+                                        <p className="text-xs text-destructive">
+                                            {item.error}
+                                        </p>
                                     ) : (
                                         <p className="text-xs text-muted-foreground">
                                             {(item.file.size / (1024 * 1024)).toFixed(2)} MB

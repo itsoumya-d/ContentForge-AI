@@ -349,4 +349,11 @@ Measured on the 12-query judged fixture (`tests/fixtures/document-search-eval.js
 - Lexical BM25 only over chunk body text (no stemming, dense vector embeddings, synonym expansion, or separate title-field boosting); the 3 remaining top-1 misses on the fixture are stemming/title cases (`chunking` vs `chunks`, `checks` vs `checksums`, `security` in title only).
 - Uses a compact English stop-word list and an in-memory index with zero external persistence.
 
+## Upload Queue Edge-Case Coverage
+
+`src/components/dashboard/upload-zone.tsx` tracks queued files by stable ID, clamps progress to `0..100` (preventing `NaN%` on zero-byte files), catches `getDownloadURL` failures inside the completion handler, settles multi-file uploads via `Promise.allSettled`, displays item errors inline, and revokes preview object URLs on `Clear all`.
+
+Measured suite total: **`149` passing tests across `25` test files** (`npm test`), including `7` new regression tests in `tests/upload-zone.test.tsx`.
+
+
 
