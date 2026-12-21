@@ -355,5 +355,10 @@ Measured on the 12-query judged fixture (`tests/fixtures/document-search-eval.js
 
 Measured suite total: **`149` passing tests across `25` test files** (`npm test`), including `7` new regression tests in `tests/upload-zone.test.tsx`.
 
+## Generative UI Surface Verification (`surface-karya`)
+
+`integrations/surface-karya/adapter.ts` packages `ContentForge-AI` verification results (`src/lib/verify.ts`) into schema-valid [`surface-karya`](https://github.com/itsoumya-d/surface-karya) Generative UI envelopes (`surface_id`, `component_type`, `status`, `title`, `confidence_score`, `props` stripped of prototype-pollution keys) and verifies them via `python3 -m surface_karya.cli verify`.
+Measured end to end on `integrations/surface-karya/fixtures/content-cards.json`: **`0 -> 1` command** from a clean clone (`node integrations/surface-karya/example.mjs`, `0.641 s`, `totalItems = approvedCount + heldCount + failedCount` = `4 = 2 + 1 + 1`, `6 / 6` tests passing in `tests/surface-karya-bridge.test.ts`). Limits: validates normalized card/form/chart envelopes without mounting React DOM components; requires `surface-karya` on `PYTHONPATH` (or installed wheel) for live Python CLI execution.
+
 
 

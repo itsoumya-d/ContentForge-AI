@@ -1,0 +1,57 @@
+{
+  "items": [
+    {
+      "surfaceId": "card-launch-01",
+      "componentType": "card",
+      "title": "Public Release Summary",
+      "confidenceScore": 0.94,
+      "content": {
+        "linkedin": "Verified quarterly engineering metrics ready for agency review.",
+        "twitter": ["Verified quarterly engineering metrics are live."]
+      },
+      "props": {
+        "channel": "linkedin",
+        "layout": "compact"
+      }
+    },
+    {
+      "surfaceId": "card-polluted-02",
+      "componentType": "card",
+      "title": "  Ops Status\u0000 Update  ",
+      "confidenceScore": 0.88,
+      "content": {
+        "linkedin": "Service health check completed with zero regressions."
+      },
+      "props": {
+        "severity": "info",
+        "__proto__": { "isAdmin": true },
+        "constructor": "bad"
+      }
+    },
+    {
+      "surfaceId": "card-blocked-03",
+      "componentType": "form",
+      "title": "Draft Claim Hold",
+      "confidenceScore": 0.72,
+      "content": {
+        "linkedin": "Draft claim pending source check.",
+        "factualDiscrepancy": true
+      },
+      "props": {
+        "requiresReview": true
+      }
+    },
+    {
+      "surfaceId": "card-lowconf-04",
+      "componentType": "chart",
+      "title": "Latency Sparkline",
+      "confidenceScore": 0.45,
+      "content": {
+        "instagram": "Telemetry sparkline snapshot."
+      },
+      "props": {
+        "series": [12, 14, 11]
+      }
+    }
+  ]
+}
