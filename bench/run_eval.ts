@@ -42,7 +42,7 @@ export function runBenchmark(): {
     const t0 = performance.now();
     const clean = sanitizeDocumentText(corpus100KB);
     const checksum = computeContentChecksum(clean);
-    const chunks = chunkDocumentContent(clean, { chunkSize: 500 });
+    const chunks = chunkDocumentContent(clean, { chunkSize: 500, alreadySanitized: true });
     const t1 = performance.now();
     sanitizationLatencies.push(t1 - t0);
     if (!checksum || chunks.length === 0) throw new Error("Sanitization failed");
