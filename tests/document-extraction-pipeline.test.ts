@@ -50,6 +50,25 @@ Paragraph 3 outlines failover mechanics, persistence guarantees, and disaster re
 
         expect(chunkDocumentContent("")).toEqual([]);
         expect(chunkDocumentContent("   \x00\u200B  ")).toEqual([]);
+
+        const clean = sanitizeDocumentText(sample);
+        expect(
+            chunkDocumentContent(clean, { chunkSize: 90, overlap: 20, alreadySanitized: true })
+        ).toEqual(chunks);
+    });
+
+    it("preserves exact boundary precedence across paragraph, sentence, and space splits", () => {
+        const paraSplit = "A".repeat(45) + "\n\n" + "B".repeat(55);
+        const paraChunks = chunkDocumentContent(paraSplit, { chunkSize: 80, overlap: 10, alreadySanitized: true });
+        expect(paraChunks[0].endChar).toBe(47);
+
+        const sentenceSplit = "Word ".repeat(11) + "end. Next sentence continues cleanly here beyond limit.";
+        const sentenceChunks = chunkDocumentContent(sentenceSplit, { chunkSize: 80, overlap: 10, alreadySanitized: true });
+        expect(sentenceChunks[0].text.endsWith("end.")).toBe(true);
+
+        const spaceSplit = "x".repeat(65) + " " + "y".repeat(40);
+        const spaceChunks = chunkDocumentContent(spaceSplit, { chunkSize: 80, overlap: 10, alreadySanitized: true });
+        expect(spaceChunks[0].endChar).toBe(66);
     });
 
     it("rejects empty content payloads", async () => {

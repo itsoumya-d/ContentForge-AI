@@ -44,20 +44,26 @@ const DEFAULT_ALLOWED_MIMES = [
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
+const ZERO_WIDTH_RE = /[\0\u200B-\u200D\uFEFF]/;
+const ZERO_WIDTH_GLOBAL_RE = /[\0\u200B-\u200D\uFEFF]/g;
+const CRLF_RE = /\r\n?/g;
+const TRAILING_WS_RE = /[ \t]+$/m;
+const TRAILING_WS_GLOBAL_RE = /[ \t]+$/gm;
+
 /**
  * Strips zero-width characters, null bytes, and normalizes line endings.
  */
 export function sanitizeDocumentText(rawText: string): string {
     if (!rawText) return "";
     let cleaned = rawText;
-    if (/[\0\u200B-\u200D\uFEFF]/.test(cleaned)) {
-        cleaned = cleaned.replace(/[\0\u200B-\u200D\uFEFF]/g, "");
+    if (ZERO_WIDTH_RE.test(cleaned)) {
+        cleaned = cleaned.replace(ZERO_WIDTH_GLOBAL_RE, "");
     }
     if (cleaned.includes("\r")) {
-        cleaned = cleaned.replace(/\r\n?/g, "\n");
+        cleaned = cleaned.replace(CRLF_RE, "\n");
     }
-    if (/[ \t]+$/m.test(cleaned)) {
-        cleaned = cleaned.replace(/[ \t]+$/gm, "");
+    if (TRAILING_WS_RE.test(cleaned)) {
+        cleaned = cleaned.replace(TRAILING_WS_GLOBAL_RE, "");
     }
     return cleaned.trim();
 }
@@ -75,38 +81,90 @@ export function computeContentChecksum(content: string | Uint8Array): string {
     return hash.digest("hex");
 }
 
+function findLastCharPairInRange(
+    text: string,
+    first: number,
+    second: number,
+    minStart: number,
+    maxStart: number
+): number {
+    for (let i = maxStart; i > minStart; i--) {
+        if (text.charCodeAt(i) === first && text.charCodeAt(i + 1) === second) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+function findLastCharInRange(
+    text: string,
+    code: number,
+    minStart: number,
+    maxStart: number
+): number {
+    for (let i = maxStart; i > minStart; i--) {
+        if (text.charCodeAt(i) === code) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /**
  * Splits sanitized text into deterministic context chunks with boundary awareness.
  */
 export function chunkDocumentContent(
     text: string,
-    options?: { chunkSize?: number; overlap?: number }
+    options?: { chunkSize?: number; overlap?: number; alreadySanitized?: boolean }
 ): DocumentChunk[] {
-    const sanitized = sanitizeDocumentText(text);
+    const sanitized = options?.alreadySanitized ? text : sanitizeDocumentText(text);
     if (!sanitized) return [];
 
     const chunkSize = options?.chunkSize && options.chunkSize > 50 ? options.chunkSize : 1000;
     const overlap = options?.overlap !== undefined && options.overlap >= 0 && options.overlap < chunkSize ? options.overlap : 100;
 
     const chunks: DocumentChunk[] = [];
+    const totalLen = sanitized.length;
+    const minNaturalOffset = Math.floor(chunkSize * 0.5);
+    const minSentenceOffset = Math.floor(chunkSize * 0.6);
+    const minSpaceOffset = Math.floor(chunkSize * 0.7);
     let startChar = 0;
     let chunkIndex = 0;
 
-    while (startChar < sanitized.length) {
-        let endChar = Math.min(startChar + chunkSize, sanitized.length);
+    while (startChar < totalLen) {
+        let endChar = Math.min(startChar + chunkSize, totalLen);
 
-        if (endChar < sanitized.length) {
-            const searchWindow = sanitized.slice(startChar, endChar);
-            const naturalBoundary = searchWindow.lastIndexOf("\n\n");
-            const sentenceBoundary = searchWindow.lastIndexOf(". ");
-            const spaceBoundary = searchWindow.lastIndexOf(" ");
-
-            if (naturalBoundary > chunkSize * 0.5) {
-                endChar = startChar + naturalBoundary + 2;
-            } else if (sentenceBoundary > chunkSize * 0.6) {
-                endChar = startChar + sentenceBoundary + 2;
-            } else if (spaceBoundary > chunkSize * 0.7) {
-                endChar = startChar + spaceBoundary + 1;
+        if (endChar < totalLen) {
+            const naturalIdx = findLastCharPairInRange(
+                sanitized,
+                10, // '\n'
+                10, // '\n'
+                startChar + minNaturalOffset,
+                endChar - 2
+            );
+            if (naturalIdx !== -1) {
+                endChar = naturalIdx + 2;
+            } else {
+                const sentenceIdx = findLastCharPairInRange(
+                    sanitized,
+                    46, // '.'
+                    32, // ' '
+                    startChar + minSentenceOffset,
+                    endChar - 2
+                );
+                if (sentenceIdx !== -1) {
+                    endChar = sentenceIdx + 2;
+                } else {
+                    const spaceIdx = findLastCharInRange(
+                        sanitized,
+                        32, // ' '
+                        startChar + minSpaceOffset,
+                        endChar - 1
+                    );
+                    if (spaceIdx !== -1) {
+                        endChar = spaceIdx + 1;
+                    }
+                }
             }
         }
 
@@ -122,7 +180,7 @@ export function chunkDocumentContent(
             });
         }
 
-        if (endChar >= sanitized.length) {
+        if (endChar >= totalLen) {
             break;
         }
 
@@ -184,7 +242,7 @@ export async function processDocumentExtraction(
     }
 
     const checksum = computeContentChecksum(content);
-    const chunks = chunkDocumentContent(sanitized);
+    const chunks = chunkDocumentContent(sanitized, { alreadySanitized: true });
 
     try {
         const analyzer = options?.customAnalyzer ?? analyzeDocument;
